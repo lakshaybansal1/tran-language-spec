@@ -1,0 +1,138 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tran Playground · Lakshay Bansal</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(1160px,92%);font:16px system-ui;color:#152631;background:#f5f6f3;--a:#ffbc82}header,nav,.bar,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between;padding:22px 0;font-size:14px}header{border-bottom:1px solid #d2dad9}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}b{background:#142832;color:var(--a);padding:7px;border-radius:7px;font: bold 16px monospace;margin-right:8px}h1{font-size:clamp(36px,5vw,64px);letter-spacing:-.06em;margin:34px 0 6px}p,footer,details{color:#50616b}p{margin:0 0 26px}nav{margin-bottom:14px}button,select{border:1px solid #ccd4d5;border-radius:9px;background:white;font:600 14px system-ui;padding:11px 16px;cursor:pointer;max-width:100%}button:hover,select:hover{border-color:#152631}#go{background:var(--a);border-color:transparent;padding-inline:24px;color:#12252d}select{margin-right:auto}main{display:grid;grid-template-columns:1.12fr 1fr;gap:16px}section{min-width:0;border:1px solid #d7dfdf;border-radius:15px;background:white;overflow:hidden}.bar{height:54px;padding:0 20px;font:600 14px monospace;border-bottom:1px solid #82939b44;justify-content:space-between}.edit{background:#142530;color:white}.edit small{color:var(--a)}textarea,pre,.lines{font:15px/24px ui-monospace,Consolas,monospace;margin:0;padding:18px 20px;height:clamp(360px,50vh,580px);overflow:auto}textarea{background:none;border:none;color:#e5f6ff;width:100%;resize:none;tab-size:4;white-space:pre;padding-left:12px}textarea:focus{outline:1px solid var(--a);outline-offset:-2px}.lines{overflow:hidden;color:#8699a6;text-align:right;padding-right:6px;flex-shrink:0;user-select:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#164f50}small{font:12px monospace}summary{cursor:pointer;font-weight:600}details{margin-top:20px;font-size:14px;line-height:1.65}footer{border-top:1px solid #d2dad9;margin-top:22px}@media(max-width:750px){main{grid-template-columns:1fr}select{width:100%}pre{height:auto;min-height:160px;max-height:380px}textarea,.lines{height:310px}nav{gap:7px}h1{margin-top:23px}}
+</style>
+<header><strong><b>&gt;_</b> Lakshay Bansal</strong><a href="https://github.com/lakshaybansal1/tran-language-spec">Source on GitHub ↗</a></header>
+<h1>Tran Playground</h1><p>SUBTran Playground</p>
+<nav><select id="samples" aria-label="Example program"></select><button id="reset">Reset</button><button id="go">▶  Run</button></nav>
+<main><section class="edit"><div class="bar">main.tran <small id="count"></small></div><div style="display:flex"><div class="lines" aria-hidden=true></div><textarea aria-label="Program source" spellcheck=false autocapitalize=off wrap=off></textarea></div></section>
+<section><div class="bar">Console <small id="status" role=status></small></div><pre aria-live=polite></pre></section></main>
+<details><summary>Language reference &amp; browser limits</summary>Start with class and shared start(). Indent by four spaces. This subset supports fields, constructors, methods, number, string, boolean, arithmetic, comparisons, if, conditional loop and console.write. It omits interfaces, iterator loops and full Java interpreter type checks. Execution is limited to 10,000 statements and calls.</details>
+<footer>JavaScript edition · Runs locally in your browser <a href="https://github.com/lakshaybansal1/tran-language-spec/tree/main/src">Explore the Java implementation ↗</a></footer>
+<script>
+const $=q=>document.querySelector(q),src=$('textarea'),output=$('pre'),statusLabel=$('#status'),samples=$('select'),examples={"Temperature conversion":"class celsius\n    number temperature\n            \n    construct(number t)\n        temperature = t\n       \n    fromFahrenheit(fahrenheit f)\n        temperature = (f.get() -32)*5/9\n\n    toFahrenheit() : fahrenheit f \n        number convert\n        convert = (temperature * 9 / 5 ) + 32\n        f = new fahrenheit(convert)\n        \n    get() : number c\n        c = temperature \n        \n    shared start()\n        fahrenheit f \n        celsius back\n        celsius ten \n        ten = new celsius(10)\n        console.write(\"Celsius\")\n        console.write(ten.get())\n        console.write(\"Fahrenheit\")\n        f = ten.toFahrenheit()\n        console.write(f.get())\n        back = f.toCelsius()\n        console.write(\"Celsius\")\n        console.write(back.get())\n\nclass fahrenheit\n    number temperature\n            \n    construct(number t)\n        temperature = t\n       \n    fromCelsius(celsius c)\n        temperature = (c.get() * 9 / 5 ) + 32\n\n    get() : number c\n        c = temperature \n        \n    toCelsius() : celsius c \n        number convert\n        convert = (temperature -32)*5/9\n        c = new celsius(convert)","Count to five":"class Counter\n    shared start()\n        number n\n        loop n < 5\n            n = n + 1\n            console.write(n)","Hello world":"class Hello\n    shared start()\n        string name\n        name = \"Tran\"\n        console.write(\"Hello, \" + name)"}
+let machine
+function fail(msg){throw Error(msg)}
+function clearState(){
+ machine=null;statusLabel.textContent='Ready';output.textContent='Press Run or Ctrl + Enter to execute.'
+ let lines=src.value.split('\n').length
+ $('.lines').innerText=Array.from({length:lines},(_,i)=>i+1).join('\n')
+ $('#count').textContent=lines+' lines'
+}
+function run(single=false){
+ try{
+ if(!src.value.trim())fail('Enter a program first.')
+ if(src.value.length>30000)fail('Limit source to 30,000 characters.')
+ output.style.color=''
+ execute(single)
+ }catch(e){output.style.color='#ac3131';output.textContent=e.message;statusLabel.textContent='Error';machine=null}
+}
+for(let name of Object.keys(examples))samples.add(new Option(name,name))
+src.oninput=clearState
+src.onscroll=()=>$('.lines').scrollTop=src.scrollTop
+src.onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();src.setRangeText('    ',src.selectionStart,src.selectionEnd,'end');clearState()}if((e.ctrlKey||e.metaKey)&&e.key==='Enter')run()}
+samples.onchange=$('#reset').onclick=()=>{src.value=examples[samples.value];src.scrollTop=0;clearState();output.style.color=''}
+$('#go').onclick=()=>run()
+if($('#step'))$('#step').onclick=()=>run(true)
+
+function execute(){
+ const classes=new Map(),log=[]
+ let current,method,line=0,budget=10000,chars=0
+ const error=m=>fail('Line '+line+' · '+m)
+ const params=s=>s?.trim()?s.split(',').map(p=>p.trim().split(/\s+/).pop()):[]
+ const initial=t=>t==='number'?0:t==='string'?'':t==='boolean'?false:null
+ src.value.replace(/\{[^}]*\}/g,m=>m.replace(/[^\n]/g,' ')).split('\n').forEach((raw,i)=>{
+  line=i+1
+  const s=raw.trim(),indent=raw.replace(/\t/g,'    ').search(/\S/)
+  if(!s)return
+  let m
+  if(!indent&&(m=s.match(/^class (\w+)$/))){
+   current={fields:new Map(),methods:new Map(),name:m[1]}
+   classes.set(m[1],current);method=null
+  }else if(!current)error('Expected class declaration')
+  else if(indent===4&&(m=s.match(/^(?:shared |private )?(\w+)\(([^)]*)\)(?:\s*:\s*(.+))?$/))){
+   method={args:params(m[2]),returns:params(m[3]),body:[]}
+   current.methods.set(m[1]+'/'+method.args.length,method)
+  }else if(indent===4&&(m=s.match(/^(\w+)\s+(\w+)$/)))current.fields.set(m[2],initial(m[1]))
+  else if(method&&indent>=8&&indent%4===0)method.body.push({line,s,indent})
+  else error('Use four spaces per level and check the declaration.')
+ })
+ const instance=c=>({c,fields:new Map(c.fields)})
+ function call(self,name,args){
+  if(--budget<0)error('Execution limit reached')
+  const fn=self?.c?.methods.get(name+'/'+args.length)
+  if(!fn){if(name==='construct'&&!args.length)return;error('Unknown method or argument count for '+name)}
+  const locals=new Map(fn.args.map((n,i)=>[n,args[i]]))
+  fn.returns.forEach(n=>locals.set(n,null))
+  const scope=n=>locals.has(n)?locals:self.fields.has(n)?self.fields:error('Undeclared variable '+n)
+  function expr(s){
+   let tokens=s.match(/"[^"]*"|\d+(?:\.\d+)?|\w+|==|!=|<=|>=|[^\s]/g)||[],pos=0
+   const peek=()=>tokens[pos],take=()=>tokens[pos++]??error('Incomplete expression')
+   function need(t){if(take()!==t)error('Expected '+t)}
+   function argumentsList(){
+    need('(');let a=[]
+    if(peek()!==')'){a.push(parse());while(peek()===','){take();a.push(parse())}}
+    need(')');return a
+   }
+   function invoke(obj,n,a){let saved=line,result=call(obj,n,a);line=saved;return result}
+   function parse(min=0){
+    let t=take(),v
+    if(t==='('){v=parse();need(')')}
+    else if(t==='-')v=-parse(4)
+    else if(t.startsWith('"')&&t.length>1)v=t.slice(1,-1)
+    else if(/^\d/.test(t))v=Number(t)
+    else if(t==='true'||t==='false')v=t==='true'
+    else if(t==='new'){
+     let c=classes.get(take())||error('Unknown class')
+     v=instance(c);invoke(v,'construct',argumentsList())
+    }else if(t==='console'){
+     need('.');if(!['write','print'].includes(take()))error('Use console.write')
+     let msg=argumentsList().join(' ')
+     if((chars+=msg.length)>60000)error('Output limit reached')
+     log.push(msg)
+    }else if(peek()==='(')v=invoke(self,t,argumentsList())
+    else if(classes.has(t)&&peek()==='.'&&!locals.has(t)&&!self.fields.has(t))v=instance(classes.get(t))
+    else v=scope(t).get(t)
+    while(peek()==='.'){take();v=invoke(v,take(),argumentsList())}
+    for(;;){
+     let op=peek(),p=['==','!=','<','>','<=','>='].includes(op)?1:['+','-'].includes(op)?2:['*','/','%'].includes(op)?3:0
+     if(p<=min)break
+     take();let b=parse(p)
+     v=op==='+'?v+b:op==='-'?v-b:op==='*'?v*b:op==='/'?v/b:op==='%'?v%b:op==='=='?v===b:op==='!='?v!==b:op==='<'?v<b:op==='>'?v>b:op==='<='?v<=b:v>=b
+     if(typeof v==='string'&&v.length>60000)error('String limit reached')
+    }
+    return v
+   }
+   let v=parse();if(peek())error('Unexpected token '+peek());return v
+  }
+  const body=fn.body
+  function block(start,end,depth){
+   for(let j=start;j<end;j++){
+    let row=body[j],s=row.s,m;line=row.line
+    if(--budget<0)error('Execution limit reached')
+    if(row.indent!==depth)error('Unexpected indentation')
+    if((m=s.match(/^(loop|if)\s+(.+)$/))){
+     let stop=j+1
+     while(stop<end&&body[stop].indent>depth)stop++
+     if(stop===j+1)error('Expected indented block')
+     while(expr(m[2])){block(j+1,stop,depth+4);line=row.line;if(m[1]==='if')break}
+     j=stop-1
+    }else if((m=s.match(/^(\w+)\s+(\w+)$/))&&(['number','string','boolean'].includes(m[1])||classes.has(m[1])))locals.set(m[2],initial(m[1]))
+    else if((m=s.match(/^([\w,\s]+?)\s*=(?!=)(.+)$/))){
+     let names=params(m[1]),v=expr(m[2])
+     names.forEach((n,k)=>scope(n).set(n,names.length===1?v:v[k]))
+    }else expr(s)
+   }
+  }
+  block(0,body.length,8)
+  let result=fn.returns.map(n=>locals.get(n))
+  return result.length>1?result:result[0]
+ }
+ let entry=[...classes.values()].find(c=>c.methods.has('start/0'))
+ if(!entry)fail('Add a shared start() method inside your class.')
+ call(instance(entry),'start',[])
+ output.textContent=log.length?log.join('\n'):'No console output.'
+ statusLabel.textContent='Complete · '+log.length+' writes'
+}
+samples.onchange();run()
+</script></html>
